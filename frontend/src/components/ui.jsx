@@ -73,11 +73,11 @@ export function SectionHead({ eyebrow, title, action }) {
   );
 }
 
-export function EmptyState({ icon = 'bag', title, text, action }) {
+export function EmptyState({ icon = 'bag', title, text, action, h: H = 'h3' }) {
   return (
     <div className="empty-state page-empty">
       <div className="empty-icon"><Icon name={icon} size={28} /></div>
-      <h3>{title}</h3>
+      <H className="h3">{title}</H>
       {text && <p className="muted">{text}</p>}
       {action}
     </div>

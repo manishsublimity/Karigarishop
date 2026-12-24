@@ -37,6 +37,8 @@ export const MEDIA = {
 export function sized(url, w) {
   if (!url) return url;
   if (url.includes('res.cloudinary.com')) return url.replace('/upload/', `/upload/w_${w},c_limit,q_auto,f_auto/`);
+  // the hero looks come in two sizes: a 60 KB one is plenty for a card, the full one is up to 1.2 MB
+  if (w <= 800) url = url.replace(/\/original-look-(\d+)\.webp$/, '/model-$1-640.webp');
   if (url.includes('images.unsplash.com')) return url.replace(/w=\d+/, `w=${w}`);
   if (url.includes('images.pexels.com')) {
     // keep the crop's aspect ratio when asking for a different width

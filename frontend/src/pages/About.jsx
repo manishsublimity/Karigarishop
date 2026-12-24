@@ -2,6 +2,7 @@ import Icon from '../components/Icon';
 import { useSite } from '../context/SiteContext';
 import { CraftBand, Head, SmartLink } from '../components/home/Sections';
 import { useSeo, breadcrumbLd } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 import { useContent } from '../lib/content';
 import { fill } from '../lib/cms';
 import '../home.css';
@@ -15,8 +16,7 @@ export default function About() {
   const { c } = useContent('about');
   const v = { city: site.city };
   useSeo({
-    title: 'Our story — Karigari, tailoring & ready-to-wear in Jaipur',
-    description: `Karigari designs and tailors clothing for men, women and kids in ${site.city}: ready-to-wear collections, made-to-measure outfits, wedding wardrobes and doorstep tailoring.`,
+    ...PAGE_META['/about'],
     path: '/about',
     jsonLd: [breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'About', to: '/about' }])],
   });

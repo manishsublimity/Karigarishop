@@ -4,6 +4,7 @@ import api, { errMsg } from '../api/client';
 import Icon from '../components/Icon';
 import { useSite, whatsappLink } from '../context/SiteContext';
 import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 // Customer-facing stages (Cancelled is shown separately)
 const FLOW = ['New', 'Confirmed', 'Assigned', 'Measurement & pickup', 'In stitching', 'Trial & quality check', 'Packed', 'Out for delivery', 'Delivered'];
@@ -48,7 +49,7 @@ export function BookingTimeline({ b }) {
 }
 
 export default function Track() {
-  useSeo({ title: "Track your tailoring booking | Karigari", description: "Check the live status of your Karigari doorstep tailoring booking with your booking ID and mobile number.", path: '/track' });
+  useSeo({ ...PAGE_META['/track'], path: '/track' });
   const site = useSite();
   const [params] = useSearchParams();
   const [code, setCode] = useState(params.get('code') || '');

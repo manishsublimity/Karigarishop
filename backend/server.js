@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import morgan from 'morgan';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
@@ -20,6 +21,8 @@ import { sitemap } from './controllers/seoController.js';
 import Setting from './models/Setting.js';
 import Category from './models/Category.js';
 import { robots, llms } from './controllers/contentController.js';
+import { pageHandler } from './utils/seoRender.js';
+import { securityHeaders, uploadHeaders, noOperators, checkSecrets } from './middleware/security.js';
 import { activity } from './middleware/activity.js';
 import { fixColourSwatches, seedRunwayLooks, seedDemoTailoring } from './scripts/seedV6.js';
 import { importSnapshot } from './scripts/snapshot.js';
@@ -31,11 +34,18 @@ const PROD = process.env.NODE_ENV === 'production';
 // the built website (frontend/dist) — served by this same server when live, so one URL runs everything
 const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../frontend/dist');
 
+checkSecrets();
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // behind the host's proxy: use the visitor's real address and https
+app.use(securityHeaders);
+app.use(compression());
 
 // live: the website and the API share one address, so any origin listed in CLIENT_URL (comma separated) is extra
-app.use(cors({ origin: PROD ? (process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((u) => u.trim()) : true) : (process.env.CLIENT_URL || 'http://localhost:5173'), credentials: true }));
+app.use(cors({ origin: PROD ? (process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((u) => u.trim()) : false) : (process.env.CLIENT_URL || 'http://localhost:5173'), credentials: true }));
 app.use(express.json({ limit: '1mb' }));
+app.use(noOperators);
+app.use('/api', (req, res, next) => { res.set('X-Robots-Tag', 'noindex'); next(); }); // raw data isn't a page (crawlers may still read it while rendering)
 // Uploaded videos can be big; serve them with range requests (express.static does) for smooth seeking.
 if (process.env.NODE_ENV !== 'production') app.use(morgan('dev'));
 
@@ -45,7 +55,7 @@ app.get(['/sitemap.xml', '/api/sitemap.xml'], sitemap);
 app.get(['/robots.txt', '/api/robots.txt'], robots);
 app.get(['/llms.txt', '/api/llms.txt'], llms);
 // Product images saved locally when Cloudinary isn't configured
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', fallthrough: false }));
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', fallthrough: false, setHeaders: uploadHeaders }));
 
 app.use(['/api/admin', '/api/products', '/api/staff'], activity); // admin activity log
 app.use('/api/auth', authRoutes);
@@ -56,10 +66,12 @@ app.use('/api/staff', staffRoutes);
 app.use('/api', serviceRoutes);
 app.use('/api', engagementRoutes);
 
-// live: serve the website itself; any page that isn't a file gets index.html (React handles the route)
+// live: serve the website itself. Every page address gets HTML with its own title, text and data (utils/seoRender.js)
 if (PROD && fs.existsSync(path.join(WEB_DIR, 'index.html'))) {
-  app.use(express.static(WEB_DIR, { maxAge: '7d', index: false, setHeaders: (res, p) => { if (p.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
-  app.get(/^\/(?!api\/|uploads\/).*/, (req, res) => res.sendFile(path.join(WEB_DIR, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }));
+  // built files carry a hash in their name, so browsers can keep them for good
+  app.use('/assets', express.static(path.join(WEB_DIR, 'assets'), { maxAge: '1y', immutable: true, fallthrough: false }));
+  app.use(express.static(WEB_DIR, { maxAge: '7d', index: false, redirect: false }));
+  app.get(/^\/(?!api\/|uploads\/).*/, pageHandler(path.join(WEB_DIR, 'index.html')));
 }
 
 app.use(notFound);

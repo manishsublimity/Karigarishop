@@ -59,15 +59,14 @@ productSchema.virtual('totalStock').get(function totalStock() {
 
 productSchema.index({ name: 'text', description: 'text', subCategory: 'text' });
 
-productSchema.pre('save', async function makeSlug(next) {
-  if (!this.isModified('name') && this.slug) return next();
+productSchema.pre('save', async function makeSlug() {
+  if (!this.isModified('name') && this.slug) return;
   const base = slugify(this.name, { lower: true, strict: true });
   let slug = base;
   let i = 1;
   // eslint-disable-next-line no-await-in-loop
   while (await mongoose.models.Product.exists({ slug, _id: { $ne: this._id } })) slug = `${base}-${i++}`;
-  this.slug = slug;
-  next();
+  this.slug = slug;
 });
 
 export default mongoose.model('Product', productSchema);

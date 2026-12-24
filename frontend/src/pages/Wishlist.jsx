@@ -2,8 +2,11 @@ import { Link } from 'react-router-dom';
 import { useWishlist } from '../context/WishlistContext';
 import ProductCard from '../components/ProductCard';
 import { EmptyState } from '../components/ui';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 export default function Wishlist() {
+  useSeo(PAGE_META['/wishlist']);
   const { items, count } = useWishlist();
 
   return (

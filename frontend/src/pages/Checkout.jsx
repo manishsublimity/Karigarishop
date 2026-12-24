@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import Icon from '../components/Icon';
 import { sized } from '../lib/media';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu & Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Other'];
 
@@ -18,6 +20,7 @@ const loadAddress = () => {
 };
 
 export default function Checkout() {
+  useSeo(PAGE_META['/checkout']);
   const { user } = useAuth();
   const { items, subtotal, shipping, total, clear } = useCart();
   const navigate = useNavigate();

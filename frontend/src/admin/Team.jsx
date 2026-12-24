@@ -137,8 +137,8 @@ export default function Team() {
               <Field label="Full name"><input className="fi" value={edit.name} onChange={set('name')} required /></Field>
               <Field label="Mobile" optional><input className="fi" value={edit.phone || ''} onChange={set('phone')} inputMode="numeric" maxLength={10} /></Field>
               <Field label="Email (used to log in)" className="span-2"><input className="fi" type="email" value={edit.email} onChange={set('email')} required disabled={Boolean(edit._id)} /></Field>
-              <Field label={edit._id ? 'New password' : 'Password'} optional={Boolean(edit._id)} help={edit._id ? 'Leave empty to keep the current password.' : 'At least 6 characters. Share it with them privately.'}>
-                <input className="fi" type="text" value={edit.password} onChange={set('password')} minLength={edit._id ? 0 : 6} required={!edit._id} autoComplete="new-password" />
+              <Field label={edit._id ? 'New password' : 'Password'} optional={Boolean(edit._id)} help={edit._id ? 'Leave empty to keep the current password.' : 'At least 8 characters. Share it with them privately.'}>
+                <input className="fi" type="text" value={edit.password} onChange={set('password')} minLength={edit._id ? 0 : 8} required={!edit._id} autoComplete="new-password" />
               </Field>
               <Field label="Speciality" optional><input className="fi" value={edit.speciality || ''} onChange={set('speciality')} placeholder="Blouses, lehengas, sherwanis…" /></Field>
             </div>

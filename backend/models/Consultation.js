@@ -28,8 +28,8 @@ const consultationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-consultationSchema.pre('validate', async function makeCode(next) {
-  if (this.code) return next();
+consultationSchema.pre('validate', async function makeCode() {
+  if (this.code) return;
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (;;) {
     const code = `KC-${Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('')}`;
@@ -38,8 +38,7 @@ consultationSchema.pre('validate', async function makeCode(next) {
       this.code = code;
       break;
     }
-  }
-  next();
+  }
 });
 
 export default mongoose.model('Consultation', consultationSchema);

@@ -1,11 +1,12 @@
 /* Site additions on top of the generated runway styles (kept separate so regenerating doesn't lose them). */
 
 /* When a look is opened (zoom), show its pieces beside it: photo, name, ₹ price, link to the product. */
+runway-section { --rw-pw: clamp(320px, 36%, 400px); }
 runway-section.rw--zoom .rw__panel {
   display: block !important;
   position: absolute; z-index: 40;
-  top: 18px; right: 18px; bottom: 18px;
-  width: min(400px, calc(100% - 36px));
+  top: 18px; right: 18px; bottom: calc(var(--rw-cut, 0px) + 18px);
+  width: var(--rw-pw);
   border-radius: 18px; overflow: hidden; background: #fff;
   box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .35), 0 0 0 1px rgba(0, 0, 0, .06);
   opacity: 1 !important;
@@ -18,12 +19,35 @@ runway-section.rw--zoom .rw__look-panel .rw__mhead { display: none; }
 runway-section .rw__item .rw__add { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--rw-line, #ddd); color: inherit; text-decoration: none; transition: background .25s, color .25s; }
 runway-section .rw__item .rw__add:hover { background: #0b0b0b; color: #fff; }
 runway-section .rw__bundle .rw__cta { text-decoration: none; }
-/* keep the opened look clear of the pieces card on wide screens */
-@media (min-width: 1000px) {
-  runway-section.rw--zoom .rw__lb-stage { margin-right: 420px; }
+/* the look and its Close button sit left of the pieces card — never underneath it */
+runway-section .rw__lb-close { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: auto; height: 46px; padding: 0 18px; border-radius: 999px; border: 0; background: #0b0b0b; color: #fff; font: 600 14px/1 var(--text); flex: none; transition: background .25s, transform .25s; }
+runway-section .rw__lb-close:hover { transform: none; background: #333; }
+runway-section .rw__lb-close:active { transform: scale(.96); }
+runway-section .rw__lb { bottom: var(--rw-cut, 0px); }
+body:has(runway-section.rw--zoom) .wa-fab { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (min-width: 750px) {
+  runway-section .rw__lb-top { right: calc(var(--rw-pw) + 18px); padding: 24px 24px 0 40px; }
+  runway-section .rw__lb-stage { inset: 88px 24px 48px; }
+  runway-section .rw__lb-stage, runway-section .rw__lb-hint { margin-right: calc(var(--rw-pw) + 18px); }
 }
 @keyframes rwPanelIn { from { opacity: 0; transform: translateX(28px); } }
+@keyframes rwPanelUp { from { opacity: 0; transform: translateY(28px); } }
 @media (max-width: 749px) {
-  runway-section.rw--zoom .rw__panel { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; height: 50%; animation-name: rwPanelUp; }
-  @keyframes rwPanelUp { from { opacity: 0; transform: translateY(28px); } }
+  /* phones: whole figure on top, a compact pieces sheet under it, both above the bottom tab bar */
+  runway-section { --rw-sheet: 226px; }
+  runway-section.rw--zoom .rw__panel { top: auto; left: 10px; right: 10px; bottom: calc(var(--rw-cut, 0px) + 10px); width: auto; height: var(--rw-sheet); animation-name: rwPanelUp; }
+  runway-section.rw--zoom .rw__panel-head { padding: 14px 20px 6px; }
+  runway-section.rw--zoom .rw__panel-title { font-size: 17px; }
+  runway-section.rw--zoom .rw__bundle { padding-bottom: 14px; }
+  runway-section.rw--zoom .rw__cta { min-height: 48px; border-radius: 12px; }
+  runway-section.rw--zoom .rw__num { display: none; }
+  runway-section .rw__lb-stage { inset: 76px 16px calc(var(--rw-sheet) + 24px); }
+  runway-section .rw__lb-hint { display: none; }
+}
+/* tablets: the text column is narrow, so its lines wrap instead of running over the models */
+@media (min-width: 750px) and (max-width: 1099px) {
+  runway-section .rw__head, runway-section .rw__intro { min-width: 0; }
+  runway-section .ttl-kicker { letter-spacing: .1em; line-height: 1.5; }
+  runway-section .ttl-ctas { flex-direction: column; align-items: flex-start; }
+  runway-section .ttl-ctas .btn { min-height: 44px; }
 }

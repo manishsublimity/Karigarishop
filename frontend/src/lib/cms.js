@@ -1,7 +1,7 @@
 // Editable website content: what each page's sections contain (schema → admin forms) and the
 // built-in default text/images (used until the owner edits something). The storefront merges
 // saved content over these defaults, so every page always renders — edited or not.
-import { garmentPhoto, GARMENT_NOTES, pexels, pexelsPoster, pexelsVideo, SITE_PHOTOS } from './garments';
+import { garmentPhoto, GARMENT_NOTES, pexels, pexelsVideo, SITE_PHOTOS } from './garments.js';
 
 /* ------------------------------------------------------------------ field helpers */
 const text = (k, label, extra = {}) => ({ k, t: 'text', label, ...extra });
@@ -112,7 +112,7 @@ const STITCH_DEFAULT = {
 
 const HOME = {
   hero: {
-    show: true, eyebrow: 'Ready to wear · Made to measure', title: 'Try the', italic: 'Look.', sub: 'Six looks, styled head to toe. Tap a pin to see the piece.',
+    show: true, eyebrow: 'Ready to wear · Tailoring in {city}', title: 'Try the', italic: 'Look.', sub: 'Six looks, styled head to toe. Tap a pin to see the piece.',
     btn1: { label: 'Shop new arrivals', url: '/shop?tag=new' }, btn2: { label: 'Book a tailor', url: '/book' },
   },
   strip: {
@@ -160,7 +160,7 @@ const HOME = {
     show: true, eyebrow: 'The Karigari craft', title: 'Every stitch,', italic: 'by a karigar.',
     text: 'Our tailors and designers cut, stitch and finish every piece in our own studio. Ready-to-wear or made for you — it leaves only when it fits.',
     btn: { label: 'Our story', url: '/about' },
-    video: pexelsVideo('6459967/6459967-sd_540_960_30fps'), poster: pexelsPoster(6459967, 1200),
+    video: pexelsVideo('6459967/6459967-sd_540_960_30fps'), poster: pexels(SITE_PHOTOS.sewingStudio, 1200, 1000),
     points: [
       { title: 'Hand-finished', text: 'Seams, hems and embroidery finished by hand.' },
       { title: 'Made to measure', text: 'Any piece in your exact size, or a custom design.' },

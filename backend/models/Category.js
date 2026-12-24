@@ -23,9 +23,8 @@ const categorySchema = new mongoose.Schema(
 
 categorySchema.index({ parent: 1, name: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 
-categorySchema.pre('save', function makeSlug(next) {
-  if (this.isModified('name') || !this.slug) this.slug = slugify(this.name, { lower: true, strict: true });
-  next();
+categorySchema.pre('save', function makeSlug() {
+  if (this.isModified('name') || !this.slug) this.slug = slugify(this.name, { lower: true, strict: true });
 });
 
 export const DEFAULT_TOP = ['Men', 'Women', 'Kids', 'Accessories'];

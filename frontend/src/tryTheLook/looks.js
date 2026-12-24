@@ -5,7 +5,7 @@ const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
-const modelImg = (L) => `<img src="${esc(L.image)}"${L.imageLarge ? ` srcset="${esc(L.image)} 640w, ${esc(L.imageLarge)} 1080w" sizes="(min-width: 1800px) 540px, (min-width: 750px) 420px, 320px"` : ''} loading="eager" decoding="async" width="1100" height="1956" draggable="false" data-model-image alt="${esc(L.name)}">`;
+const modelImg = (L) => `<img src="${esc(L.image)}"${L.imageLarge ? ` srcset="${esc(L.image)} 640w, ${esc(L.imageLarge)} 1080w" sizes="(min-width: 1800px) 540px, (min-width: 750px) 420px, 210px"` : ''} loading="eager" decoding="async" width="1100" height="1956" draggable="false" data-model-image alt="${esc(L.name)}">`;
 
 function card(p, n) {
   const href = `/product/${p.slug}`;

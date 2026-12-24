@@ -27,7 +27,8 @@ export const optionalAuth = async (req, res, next) => {
   if (header.startsWith('Bearer ')) {
     try {
       const { id } = jwt.verify(header.slice(7), process.env.JWT_SECRET);
-      req.user = await User.findById(id);
+      const user = await User.findById(id);
+      if (user && user.active !== false) req.user = user;
     } catch {
       /* ignore invalid token on public routes */
     }

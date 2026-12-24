@@ -6,7 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { useSite, whatsappLink } from '../context/SiteContext';
 import Icon from '../components/Icon';
 import { WhatsAppIcon } from '../components/AppChrome';
-import { useSeo } from '../lib/seo';
+import { useSeo, serviceLd, breadcrumbLd } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 const STEPS = ['What', 'Fabric & design', 'When & where', 'Your details'];
 const WHO = ['Women', 'Men', 'Kids'];
@@ -31,8 +32,8 @@ function Choice({ active, onClick, icon, title, text }) {
 }
 
 export default function BookTailor() {
-  useSeo({ title: "Book a tailor at home in Jaipur — doorstep measurement & stitching | Karigari", description: "Book a tailor visit in Jaipur: we measure at home, pick up your fabric, stitch blouses, lehengas, suits and sherwanis, and deliver back. No payment at booking.", path: '/book' });
   const site = useSite();
+  useSeo({ ...PAGE_META['/book'], path: '/book', jsonLd: [serviceLd(site, 'Doorstep tailoring', PAGE_META['/book'].description, '/book'), breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Book a tailor', to: '/book' }])] }, [site.city]);
   const { user } = useAuth();
   const [params] = useSearchParams();
   const [meta, setMeta] = useState({ garments: [], timeSlots: [], minLeadDays: 0 });
