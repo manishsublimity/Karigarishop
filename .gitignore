@@ -1,0 +1,29 @@
+node_modules/
+.env
+dist/
+*.log
+.DS_Store
+backend/.data/
+ADMIN_LOGIN.txt
+backend/uploads/
+
+# local / generated
+*.tmp
+.claude/settings.local.json
+frontend/dist/
+coverage/
+
+# local design references (third-party branding — not part of the Karigari site)
+reference/
+
+# secrets and keys - never commit
+.env.*
+!.env.example
+*.pem
+*.key
+
+# editor / tool settings
+.claude/
+.vscode/
+.idea/
+Thumbs.db

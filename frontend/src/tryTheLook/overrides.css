@@ -1,0 +1,29 @@
+/* Site additions on top of the generated runway styles (kept separate so regenerating doesn't lose them). */
+
+/* When a look is opened (zoom), show its pieces beside it: photo, name, ₹ price, link to the product. */
+runway-section.rw--zoom .rw__panel {
+  display: block !important;
+  position: absolute; z-index: 40;
+  top: 18px; right: 18px; bottom: 18px;
+  width: min(400px, calc(100% - 36px));
+  border-radius: 18px; overflow: hidden; background: #fff;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .35), 0 0 0 1px rgba(0, 0, 0, .06);
+  opacity: 1 !important;
+  animation: rwPanelIn .55s cubic-bezier(.22, 1, .36, 1) .2s both;
+}
+runway-section.rw--zoom .rw__panel-inner { position: absolute; inset: 0; display: flex; flex-direction: column; }
+runway-section.rw--zoom .rw__panel-head { display: flex !important; opacity: 1 !important; transform: none !important; filter: none !important; padding: 22px 24px 8px; }
+runway-section.rw--zoom .rw__panel-title { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -0.02em; }
+runway-section.rw--zoom .rw__look-panel .rw__mhead { display: none; }
+runway-section .rw__item .rw__add { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--rw-line, #ddd); color: inherit; text-decoration: none; transition: background .25s, color .25s; }
+runway-section .rw__item .rw__add:hover { background: #0b0b0b; color: #fff; }
+runway-section .rw__bundle .rw__cta { text-decoration: none; }
+/* keep the opened look clear of the pieces card on wide screens */
+@media (min-width: 1000px) {
+  runway-section.rw--zoom .rw__lb-stage { margin-right: 420px; }
+}
+@keyframes rwPanelIn { from { opacity: 0; transform: translateX(28px); } }
+@media (max-width: 749px) {
+  runway-section.rw--zoom .rw__panel { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; height: 50%; animation-name: rwPanelUp; }
+  @keyframes rwPanelUp { from { opacity: 0; transform: translateY(28px); } }
+}

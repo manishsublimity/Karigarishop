@@ -1,0 +1,38 @@
+# Render.com blueprint — one free web service runs the website, the admin and the API on one URL.
+# Render → New → Blueprint → pick this GitHub repo → fill the values marked "sync: false".
+services:
+  - type: web
+    name: karigari
+    runtime: node
+    plan: free
+    branch: production
+    buildCommand: npm run deploy:build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: MONGO_URI          # MongoDB Atlas connection string (database is created automatically)
+        sync: false
+      - key: MONGO_DB
+        value: karigari
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL        # your admin login
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SITE_URL           # e.g. https://karigari.onrender.com (used in sitemap & share links)
+        sync: false
+      - key: SEED_DEMO
+        value: "false"
+      - key: CLOUDINARY_CLOUD_NAME   # optional — without it, new uploads are lost when Render restarts
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
