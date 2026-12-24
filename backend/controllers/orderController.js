@@ -6,11 +6,24 @@ import { reserveStock, releaseStock } from '../utils/stock.js';
 
 export const FREE_SHIPPING_ABOVE = 2999;
 export const SHIPPING_FEE = 99;
+const MAX_QTY = 20; // per line
+const MAX_LINES = 50;
+
+/** Only the fields we know, trimmed; a wrong phone or pincode means a parcel that can't be delivered. */
+function readAddress(a = {}) {
+  const str = (k, max) => String(a?.[k] ?? '').trim().slice(0, max);
+  const out = { fullName: str('fullName', 80), phone: str('phone', 20).replace(/[\s-]/g, '').replace(/^(\+?91|0)(?=\d{10}$)/, ''), address: str('address', 300), city: str('city', 80), state: str('state', 80), pincode: str('pincode', 10) };
+  if (!/^[6-9]\d{9}$/.test(out.phone)) throw new ApiError(400, 'Enter a valid 10-digit mobile number');
+  if (!/^[1-9]\d{5}$/.test(out.pincode)) throw new ApiError(400, 'Enter a valid 6-digit pincode');
+  return out;
+}
 
 // POST /api/orders   body: { items: [{ product, size, qty }], shippingAddress }
 export const createOrder = asyncHandler(async (req, res) => {
-  const { items = [], shippingAddress } = req.body;
+  const { items = [] } = req.body;
   if (!Array.isArray(items) || !items.length) throw new ApiError(400, 'Cart is empty');
+  if (items.length > MAX_LINES || !items.every((i) => i && typeof i === 'object')) throw new ApiError(400, 'Invalid cart');
+  const shippingAddress = readAddress(req.body.shippingAddress);
 
   const ids = [...new Set(items.map((i) => i.product))];
   if (!ids.every((id) => mongoose.isValidObjectId(id))) throw new ApiError(400, 'Invalid product in cart');
@@ -23,6 +36,7 @@ export const createOrder = asyncHandler(async (req, res) => {
     const quantity = parseInt(qty, 10);
     if (!p) throw new ApiError(400, 'A product in your cart is no longer available');
     if (!quantity || quantity < 1) throw new ApiError(400, 'Invalid quantity');
+    if (quantity > MAX_QTY) throw new ApiError(400, `You can order up to ${MAX_QTY} of one piece online. For larger orders, please contact us.`);
     if (!p.sizes.some((s) => s.size === size)) throw new ApiError(400, `Size ${size} not available for ${p.name}`);
     return { product: p._id, name: p.name, image: p.images[0]?.url, size, price: p.price, qty: quantity };
   });

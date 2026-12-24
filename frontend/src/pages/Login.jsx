@@ -6,8 +6,11 @@ import { errMsg } from '../api/client';
 import AuthShell from '../components/AuthShell';
 import Icon from '../components/Icon';
 import { MEDIA } from '../lib/media';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 export default function Login() {
+  useSeo(PAGE_META['/login']);
   const { user, login } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();

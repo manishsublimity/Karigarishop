@@ -9,6 +9,7 @@ import { Breadcrumbs } from '../components/ui';
 import { useContent } from '../lib/content';
 import { fill, PAGES } from '../lib/cms';
 import { useSeo, breadcrumbLd } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 // A page of its own (no policy sidebar). Cards, hours, address and texts: Admin → Website pages → Contact us.
 export default function Contact() {
@@ -18,7 +19,7 @@ export default function Contact() {
   const [topics, setTopics] = useState([]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  useSeo({ title: `${c.top.title} — Karigari`, description: c.top.intro, path: '/contact', jsonLd: [breadcrumbLd([{ label: 'Home', to: '/' }, { label: c.top.title, to: '/contact' }])] }, [c.top.title, c.top.intro]);
+  useSeo({ ...PAGE_META['/contact'], path: '/contact', jsonLd: [breadcrumbLd([{ label: 'Home', to: '/' }, { label: c.top.title, to: '/contact' }])] }, [c.top.title, c.top.intro]);
   useEffect(() => { api.get('/contact/meta').then((r) => setTopics(r.data.topics)).catch(() => {}); }, []);
 
   const vars = { phone: site.phone, email: site.email, city: site.city, whatsapp: site.whatsapp };

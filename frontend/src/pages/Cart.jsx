@@ -5,15 +5,18 @@ import Icon from '../components/Icon';
 import { ShippingProgress, QtyStepper } from '../components/CartDrawer';
 import { EmptyState } from '../components/ui';
 import { sized } from '../lib/media';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 export default function Cart() {
+  useSeo(PAGE_META['/cart']);
   const { items, updateQty, removeItem, subtotal, shipping, total, count } = useCart();
   const navigate = useNavigate();
 
   if (!items.length) {
     return (
       <div className="container">
-        <EmptyState title="Your bag is empty" text="Pieces you add will show up here." action={<Link to="/shop" className="btn btn-primary">Explore the collection</Link>} />
+        <EmptyState h="h1" title="Your bag is empty" text="Pieces you add will show up here." action={<Link to="/shop" className="btn btn-primary">Explore the collection</Link>} />
       </div>
     );
   }

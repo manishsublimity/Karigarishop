@@ -6,11 +6,14 @@ import { useWishlist } from '../context/WishlistContext';
 import Icon from '../components/Icon';
 import { EmptyState } from '../components/ui';
 import { sized } from '../lib/media';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 export const shortId = (id) => `#${id.slice(-8).toUpperCase()}`;
 export const fmt = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Account() {
+  useSeo(PAGE_META['/account']);
   const { user, isAdmin, logout } = useAuth();
   const wishlist = useWishlist();
   const navigate = useNavigate();

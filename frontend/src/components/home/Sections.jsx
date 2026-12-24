@@ -8,8 +8,9 @@ import { useContent } from '../../lib/content';
 import { fill } from '../../lib/cms';
 import Icon from '../Icon';
 import ProductRail from '../ProductRail';
-import { Inline } from '../Rich';
-import { Modal } from '../ui';
+import Rich, { Inline } from '../Rich';
+import { Accordion, Modal } from '../ui';
+import { homeFaqs } from '../../lib/seoData';
 import { VideoPlayer } from '../service';
 
 // Every section's words, pictures and links come from Admin → Website → Pages → Home page
@@ -424,7 +425,7 @@ export function CraftBand() {
   if (s.show === false) return null;
   return (
     <section className="craft" aria-labelledby="craft-title">
-      {s.video && <video ref={ref} key={s.video} className="craft-video" src={s.video} poster={s.poster} muted loop playsInline preload="none" aria-hidden="true" />}
+      {s.video && <video ref={ref} key={s.video} className="craft-video" src={s.video} poster={s.poster || undefined} muted loop playsInline preload="none" aria-hidden="true" />}
       <div className="container craft-inner">
         <div className="reveal">
           <span className="hh-eyebrow light">{s.eyebrow}</span>
@@ -441,6 +442,25 @@ export function CraftBand() {
           <div>{Array.from({ length: 2 }, (_, r) => <span key={r}>{s.marquee.map((w) => <span key={w}>{w} <i>✦</i> </span>)}</span>)}</div>
         </div>
       )}
+    </section>
+  );
+}
+
+/* =============================================================================
+   Questions before a first booking — the answers come from Website → Pages → FAQs
+============================================================================= */
+export function HomeFaq() {
+  const items = homeFaqs(useContent('faq').c);
+  if (!items.length) return null;
+  return (
+    <section className="hs home-faq">
+      <div className="container home-faq-in">
+        <Head eyebrow="Good to know" title={<>Before you <em>book.</em></>} />
+        <div className="faq-list">
+          {items.map((i, n) => <Accordion key={i.q} title={i.q} defaultOpen={n === 0}><Rich text={i.a} /></Accordion>)}
+        </div>
+        <SmartLink to="/faq" className="btn btn-outline home-faq-all">All questions <Icon name="arrowRight" size={16} /></SmartLink>
+      </div>
     </section>
   );
 }

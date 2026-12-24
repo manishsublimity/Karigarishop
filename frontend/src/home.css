@@ -763,3 +763,22 @@
   .hh .hh-act .ptabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; }
 }
 .home, .about2 { --gy: clamp(44px, 5.2vw, 76px); }
+
+/* questions before a first booking */
+.home-faq { padding-bottom: var(--gy); }
+.home-faq-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.home-faq .home-faq-all { justify-self: start; margin-top: 24px; }
+@media (min-width: 1000px) {
+  .home-faq-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; column-gap: clamp(32px, 6vw, 96px); }
+  .home-faq .hh { margin-bottom: 0; }
+  .home-faq .faq-list { grid-column: 2; grid-row: 1 / 3; }
+  .home-faq .home-faq-all { grid-column: 1; align-self: start; }
+}
+
+/* ---------- tidy-ups: no holes, nothing overlapping, swipe rows start in line with the page ---------- */
+.sw-alt { height: 100%; align-self: stretch; }
+@media (min-width: 901px) { .doors .door:last-child { padding-left: 66px; } .doors .door:first-child { padding-right: 66px; } }
+.ab-badge em { max-width: 84px; font-size: 10px; line-height: 1.25; letter-spacing: .06em; }
+@media (max-width: 900px) { .cr, .how2-steps, .ab-journey { scroll-padding-inline: 18px; } }
+.ab-badge em { order: -1; }
+.craft::after { background: linear-gradient(0deg, rgba(0, 0, 0, .9) 0%, rgba(0, 0, 0, .66) 100%); }

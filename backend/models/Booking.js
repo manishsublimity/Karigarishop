@@ -88,8 +88,8 @@ bookingSchema.virtual('progress').get(function progress() {
   return Math.round((i / (BOOKING_STAGES.length - 2)) * 100);
 });
 
-bookingSchema.pre('validate', async function makeCode(next) {
-  if (this.code) return next();
+bookingSchema.pre('validate', async function makeCode() {
+  if (this.code) return;
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (;;) {
     const code = `KT-${Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('')}`;
@@ -98,8 +98,7 @@ bookingSchema.pre('validate', async function makeCode(next) {
       this.code = code;
       break;
     }
-  }
-  next();
+  }
 });
 
 export default mongoose.model('Booking', bookingSchema);

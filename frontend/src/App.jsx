@@ -15,25 +15,32 @@ import { useAuth } from './context/AuthContext';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
-import Cart from './pages/Cart';
-import Checkout from './pages/Checkout';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Account from './pages/Account';
-import OrderDetail from './pages/OrderDetail';
-import Wishlist from './pages/Wishlist';
-import BookTailor from './pages/BookTailor';
-import Consult from './pages/Consult';
-import Track from './pages/Track';
-import TestimonialsPage from './pages/TestimonialsPage';
-import About from './pages/About';
 import NotFound from './pages/NotFound';
-import Contact from './pages/Contact';
-import Faq from './pages/Faq';
-import { ShippingPolicy, ReturnPolicy, CancellationPolicy, PrivacyPolicy, Terms } from './pages/Policies';
 import Loader from './components/Loader';
 import { useSite } from './context/SiteContext';
 import { useSiteLd } from './lib/seo';
+import { useContent } from './lib/content';
+
+// Home, Shop and Product load at once; every other page is fetched when it's opened, so the first visit is lighter.
+const Cart = lazy(() => import('./pages/Cart'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Account = lazy(() => import('./pages/Account'));
+const OrderDetail = lazy(() => import('./pages/OrderDetail'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
+const BookTailor = lazy(() => import('./pages/BookTailor'));
+const Consult = lazy(() => import('./pages/Consult'));
+const Track = lazy(() => import('./pages/Track'));
+const TestimonialsPage = lazy(() => import('./pages/TestimonialsPage'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Faq = lazy(() => import('./pages/Faq'));
+const ShippingPolicy = lazy(() => import('./pages/Policies').then((m) => ({ default: m.ShippingPolicy })));
+const ReturnPolicy = lazy(() => import('./pages/Policies').then((m) => ({ default: m.ReturnPolicy })));
+const CancellationPolicy = lazy(() => import('./pages/Policies').then((m) => ({ default: m.CancellationPolicy })));
+const PrivacyPolicy = lazy(() => import('./pages/Policies').then((m) => ({ default: m.PrivacyPolicy })));
+const Terms = lazy(() => import('./pages/Policies').then((m) => ({ default: m.Terms })));
 
 // Admin is code-split so shoppers never download the dashboard/chart bundle.
 const AdminLayout = lazy(() => import('./admin/AdminLayout'));
@@ -90,7 +97,8 @@ function StoreLayout() {
   useRedirects();
   useAutoReveal('#root');
   useSmoothScroll();
-  useSiteLd(useSite());
+  const { socials } = useContent('footer').c;
+  useSiteLd(useSite(), Array.isArray(socials) ? socials.map((x) => x.url) : Object.values(socials || {}));
   return (
     <>
       <Preloader />
@@ -99,7 +107,7 @@ function StoreLayout() {
       <main className="store-main">
         {/* keyed wrapper replays the page-enter animation on every route change */}
         <div key={pathname} className="page-enter">
-          <Outlet />
+          <Suspense fallback={<Loader full />}><Outlet /></Suspense>
         </div>
       </main>
       <Footer />

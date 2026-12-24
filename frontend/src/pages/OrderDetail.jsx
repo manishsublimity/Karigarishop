@@ -7,6 +7,8 @@ import Loader from '../components/Loader';
 import { EmptyState, Modal } from '../components/ui';
 import { sized } from '../lib/media';
 import { shortId, fmt } from './Account';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 const STEPS = [
   { key: 'Pending', label: 'Order placed', icon: 'receipt' },
@@ -16,6 +18,7 @@ const STEPS = [
 ];
 
 export default function OrderDetail() {
+  useSeo(PAGE_META['/account']);
   const { id } = useParams();
   const { state } = useLocation();
   const [order, setOrder] = useState(null);

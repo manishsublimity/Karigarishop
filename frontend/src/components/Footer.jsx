@@ -6,6 +6,7 @@ import Icon from './Icon';
 import { BrandMark } from './Logo';
 import { useSite } from '../context/SiteContext';
 import { useContent } from '../lib/content';
+import { isProfileUrl } from '../lib/seoData';
 import { fill } from '../lib/cms';
 
 const DEFAULT_CONTACT = [
@@ -63,7 +64,7 @@ export default function Footer() {
   const site = useSite();
   const { c } = useContent('footer');
   const name = site.brand?.name || 'Karigari';
-  const socials = (Array.isArray(c.socials) ? c.socials.map((x) => [x.platform, x.url]) : Object.entries(c.socials || {})).filter(([, u]) => u);
+  const socials = (Array.isArray(c.socials) ? c.socials.map((x) => [x.platform, x.url]) : Object.entries(c.socials || {})).filter(([, u]) => isProfileUrl(u)); // a bare instagram.com is not a profile
   return (
     <footer className="site-footer">
       {c.newsletter?.show !== false && <Newsletter n={c.newsletter || {}} />}
@@ -80,12 +81,12 @@ export default function Footer() {
           </div>
           {(c.columns || []).filter((col) => col.title).map((col, i) => (
             <nav key={col.title + i} aria-label={col.title}>
-              <h4>{col.title}</h4>
+              <h2 className="footer-title">{col.title}</h2>
               {(col.links || []).filter((l) => l.label).map((l, j) => <L key={l.label + j} to={l.url}>{l.label}</L>)}
             </nav>
           ))}
           <div>
-            <h4>{c.contactTitle || 'Get in touch'}</h4>
+            <h2 className="footer-title">{c.contactTitle || 'Get in touch'}</h2>
             {(Array.isArray(c.contact) ? c.contact : DEFAULT_CONTACT).filter((x) => x.text).map((x, i) => {
               const vars = { phone: site.phone, email: site.email, whatsapp: site.whatsapp, city: site.city };
               const textOut = fill(x.text, vars);

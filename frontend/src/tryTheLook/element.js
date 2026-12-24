@@ -359,8 +359,22 @@ class RunwaySection extends HTMLElement {
   }
 
   /* ---------- popup ---------- */
-  openZoom() {
+  /* open a given look straight away (used when coming back from a product page) */
+  openLook(i) {
+    if (!this.heroes?.[i] || (this.zoomed && this.index === i)) return;
+    if (this.index !== i) this.go(i);
+    this.openZoom(true);
+  }
+  /* the section can be taller than the screen: how much of it sits below the fold / behind the tab bar */
+  fitZoom() {
+    const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbar-h')) || 0;
+    const top = this.getBoundingClientRect().top + window.scrollY;
+    this.style.setProperty('--rw-cut', `${Math.max(0, Math.round(this.offsetHeight - (window.innerHeight - top - bar)))}px`);
+  }
+  openZoom(instant = false) {
     if (this.zoomed) return;
+    this.fitZoom();
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduce() || instant ? 'auto' : 'smooth' });
     this.engage(); this.hot(null);
     const hero = this.heroes[this.index];
     const fig = hero.querySelector('.rw__figure');
@@ -381,11 +395,12 @@ class RunwaySection extends HTMLElement {
     this.zoomed = true; this.classList.add('rw--zoom'); this.lb.setAttribute('aria-hidden', 'false');
     const b = wrap.querySelector('.rw__figure').getBoundingClientRect();
     this._at = `translate3d(${a.left - b.left}px, ${a.bottom - b.bottom}px, 0) scale(${a.height / b.height})`;
-    if (!reduce()) {
+    if (!reduce() && !instant) {
       wrap.style.transformOrigin = '0 100%'; wrap.style.transition = 'none'; wrap.style.transform = this._at;
       void wrap.offsetWidth; wrap.style.transition = ''; wrap.style.transform = '';
     }
     this.querySelector('[data-rw-zoom-close]')?.focus({ preventScroll: true });
+    this.dispatchEvent(new CustomEvent('rw:open', { detail: this.index }));
   }
   closeZoom() {
     if (!this.zoomed) return;
@@ -396,6 +411,7 @@ class RunwaySection extends HTMLElement {
     clearTimeout(this._lbT); this._lbT = setTimeout(() => { if (!this.zoomed) this.lbStage.textContent = ''; }, 950);
     if (hadFocus) this.stage.focus({ preventScroll: true });
     this.restartBar();
+    this.dispatchEvent(new CustomEvent('rw:close'));
   }
 
   /* ---------- pickers / bag ---------- */
@@ -596,7 +612,7 @@ class RunwaySection extends HTMLElement {
     }, { passive: false });
 
     // resize
-    this.on(window, 'resize', () => { clearTimeout(this._rz); this._rz = setTimeout(() => this.measure(), 120); });
+    this.on(window, 'resize', () => { clearTimeout(this._rz); this._rz = setTimeout(() => { this.measure(); if (this.zoomed) { this.fitZoom(); const r = this.lbStage.getBoundingClientRect(); this.lbStage.querySelector('.rw__lb-model')?.style.setProperty('--rw-model-h', `${Math.max(160, Math.min(r.height, r.width / 0.5625))}px`); } }, 120); });
     this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(this.stage);
 
     // visibility / render loop

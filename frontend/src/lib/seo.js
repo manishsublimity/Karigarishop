@@ -1,14 +1,20 @@
 import { useEffect } from 'react';
 import { useSite } from '../context/SiteContext';
 import { usePageSeo } from './content';
+import { SITE_NAME, makeLd } from './seoData';
 
 // SEO / AEO / GEO helpers.
 //  - SEO: unique <title>, meta description, canonical, Open Graph & Twitter cards per page.
 //  - AEO / GEO (answer & generative engines): schema.org JSON-LD (Organization, ClothingStore with
 //    service area, Product + Offer, BreadcrumbList, FAQPage, ItemList) so search & AI assistants can
-//    quote prices, availability, services and answers directly. See also public/llms.txt.
-export const SITE_NAME = 'Karigari';
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '');
+//    quote prices, availability, services and answers directly. See also /llms.txt.
+//  The server sends the same tags and the page's text in the first HTML (backend/utils/seoRender.js).
+
+// the server writes the real address into <meta name="site-url">, so canonicals stay right on any domain
+const serverUrl = typeof document !== 'undefined' && document.querySelector('meta[name="site-url"]')?.content;
+export const SITE_URL = (serverUrl || import.meta.env.VITE_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '');
+
+const ld = makeLd(SITE_URL);
 
 function setMeta(attr, key, content) {
   if (content == null) return;
@@ -52,12 +58,12 @@ export function useSeo({ title: baseTitle, description: baseDesc, path, image: b
   // Auto SEO (Settings → SEO): each page writes its own description; when switched off, pages without
   // their own text use the site-wide default instead.
   const description = o.description || (g.autoSeo === false ? g.defaultDescription || baseDesc : baseDesc || g.defaultDescription);
-  const image = o.image || baseImage || g.shareImage;
+  const image = ld.abs(o.image || baseImage || g.shareImage || '/og-image.jpg');
   const keywords = o.keywords || baseKeywords || g.keywords;
   const noindex = o.noindex || baseNoindex;
   useEffect(() => {
     if (!title) return;
-    const url = SITE_URL + (path ?? window.location.pathname + window.location.search);
+    const url = SITE_URL + (path ?? window.location.pathname);
     document.title = title;
     setMeta('name', 'description', description);
     if (keywords) setMeta('name', 'keywords', keywords);
@@ -85,7 +91,6 @@ export function useSeo({ title: baseTitle, description: baseDesc, path, image: b
   }, [title, description, path, image, noindex, keywords, o.nofollow, o.nosnippet, o.noarchive, o.noimageindex, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** Site-wide business entity: who we are, where we serve, what we offer (helps local & AI search). */
 /** Load a script tag once (analytics / ads). */
 function addScript(id, src, inline) {
   if (document.getElementById(id)) return;
@@ -115,35 +120,12 @@ function useSiteHead(site) {
   }, [site?.loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export function useSiteLd(site) {
+/** Site-wide business entity: who we are, where we serve, what we offer (helps local & AI search). */
+export function useSiteLd(site, socials = []) {
   useSiteHead(site);
   useEffect(() => {
     if (!site?.city) return;
-    const g = site.seo || {};
-    const name = site.brand?.name || SITE_NAME;
-    const ld = {
-      '@context': 'https://schema.org',
-      '@type': [g.businessType || 'ClothingStore', 'LocalBusiness'],
-      '@id': `${SITE_URL}/#business`,
-      name,
-      url: SITE_URL,
-      logo: site.brand?.logo?.url || `${SITE_URL}/favicon.svg`,
-      image: g.shareImage || site.brand?.logo?.url || `${SITE_URL}/favicon.svg`,
-      description: g.defaultDescription || `Ready-to-wear men's, women's and kids' clothing and doorstep tailoring in ${site.city}: home measurement, fabric pickup, custom stitching and delivery.`,
-      ...(g.sameAs?.length && { sameAs: g.sameAs }),
-      ...(g.openingHours && { openingHours: g.openingHours }),
-      telephone: site.phone,
-      email: site.email,
-      address: { '@type': 'PostalAddress', ...(g.address && { streetAddress: g.address }), addressLocality: site.city, addressRegion: 'Rajasthan', addressCountry: 'IN' },
-      areaServed: (site.areas || []).map((a) => ({ '@type': 'Place', name: `${a.area || site.city} ${a.pincode}` })),
-      priceRange: '₹₹',
-      makesOffer: [
-        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Doorstep tailoring', description: 'A tailor visits your home for measurements and fabric pickup; the garment is stitched and delivered back.' } },
-        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Designer consultation', description: 'Design, fabric and fit advice by phone, WhatsApp, video or studio visit.' } },
-        { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Alterations', description: 'Fit fixes, resizing and repairs picked up from home.' } },
-      ],
-      potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/shop?keyword={search_term_string}`, 'query-input': 'required name=search_term_string' },
-    };
+    const data = [ld.businessLd(site, socials), ld.websiteLd(site)];
     let s = document.head.querySelector('script[data-seo="site"]');
     if (!s) {
       s = document.createElement('script');
@@ -151,47 +133,8 @@ export function useSiteLd(site) {
       s.dataset.seo = 'site';
       document.head.appendChild(s);
     }
-    s.textContent = JSON.stringify(ld);
-  }, [site]);
+    s.textContent = JSON.stringify(data);
+  }, [site, socials.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export const breadcrumbLd = (items) => ({
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.label, item: SITE_URL + (it.to || '') })),
-});
-
-export const productLd = (p) => ({
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: p.name,
-  description: (p.description || '').split('\n')[0],
-  image: (p.images || []).map((i) => i.url),
-  sku: p._id,
-  brand: { '@type': 'Brand', name: SITE_NAME },
-  category: [p.category, p.subCategory].filter(Boolean).join(' > '),
-  color: p.color,
-  material: p.fabric,
-  ...(p.reviewCount > 0 && { aggregateRating: { '@type': 'AggregateRating', ratingValue: p.rating, reviewCount: p.reviewCount, bestRating: 5 } }),
-  offers: {
-    '@type': 'Offer',
-    url: `${SITE_URL}/product/${p.slug}`,
-    priceCurrency: 'INR',
-    price: p.price,
-    availability: p.totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    itemCondition: 'https://schema.org/NewCondition',
-    seller: { '@type': 'Organization', name: SITE_NAME },
-  },
-});
-
-export const itemListLd = (products) => ({
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  itemListElement: (products || []).slice(0, 24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE_URL}/product/${p.slug}`, name: p.name })),
-});
-
-export const faqLd = (faqs) => ({
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-});
+export const { breadcrumbLd, productLd, itemListLd, faqLd, serviceLd } = ld;

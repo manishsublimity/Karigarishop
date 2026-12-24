@@ -7,6 +7,7 @@ import Rich, { plain } from '../components/Rich';
 import { useSite } from '../context/SiteContext';
 import { useContent } from '../lib/content';
 import { useSeo, faqLd, breadcrumbLd } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 // Questions are edited in Admin → Website → Pages → FAQs. They're also published as FAQPage
 // structured data, so Google and AI assistants can quote the answers directly.
@@ -16,8 +17,7 @@ export default function Faq() {
   const [q, setQ] = useState('');
   const all = (c.groups || []).filter((g) => g.title && g.items?.length);
   useSeo({
-    title: `${c.top.title} — Karigari`,
-    description: c.top.intro,
+    ...PAGE_META['/faq'],
     path: '/faq',
     jsonLd: [faqLd(all.flatMap((g) => g.items).filter((i) => i.q && i.a).map((i) => ({ q: i.q, a: plain(i.a) }))), breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'FAQs', to: '/faq' }])],
   }, [all.length, c.top.title]);

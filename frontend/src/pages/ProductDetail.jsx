@@ -12,6 +12,7 @@ import { QtyStepper } from '../components/CartDrawer';
 import { Accordion, Breadcrumbs, EmptyState, Modal, SectionHead, SIZE_CHART } from '../components/ui';
 import { sized } from '../lib/media';
 import { useSeo, productLd, breadcrumbLd } from '../lib/seo';
+import { productMeta, NOT_FOUND_META } from '../lib/seoData';
 import ProductReviews from '../components/ProductReviews';
 
 const fmtDate = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -26,6 +27,9 @@ const ytThumb = (url = '') => {
 function Gallery({ images, videos = [], name }) {
   const items = [...images.map((m) => ({ ...m, type: 'image' })), ...videos.map((v) => ({ ...v, type: 'video' }))];
   const [active, setActive] = useState(0);
+  const big = window.innerWidth < 750 ? 800 : 1200; // phones don't need the desktop-size photo
+  const [ready, setReady] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setReady(true), 2500); return () => clearTimeout(t); }, []);
   const [zoom, setZoom] = useState(null);
   const ref = useRef();
   const touchX = useRef(null);
@@ -105,7 +109,8 @@ function Gallery({ images, videos = [], name }) {
         ) : (
           <img
             key={active}
-            src={sized(current?.url, 1200)}
+            src={sized(current?.url, big)}
+            fetchPriority={active === 0 ? 'high' : undefined}
             alt={`${name} — image ${active + 1}`}
             style={zoom ? { transform: 'scale(1.8)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
           />
@@ -121,8 +126,8 @@ function Gallery({ images, videos = [], name }) {
           </>
         )}
       </div>
-      {/* preload the other images so switching is instant */}
-      <div hidden>{images.map((img, i) => i !== active && <img key={img.public_id} src={sized(img.url, 1200)} alt="" />)}</div>
+      {/* once the first photo is on screen, fetch the others so switching is instant */}
+      {ready && <div hidden>{images.map((img, i) => i !== active && <img key={img.public_id} src={sized(img.url, big)} alt="" />)}</div>}
     </div>
   );
 }
@@ -161,20 +166,13 @@ export default function ProductDetail() {
       .catch(() => setError('not-found'));
   }, [slug]);
 
-  useSeo(product ? {
-    title: product.seo?.title || `${product.name} — ${product.category} ${product.subCategory || ''} | Karigari`.replace(/\s+\|/, ' |'),
-    keywords: product.seo?.keywords || undefined,
-    description: product.seo?.description || `${product.name} in ${product.color || 'multiple colours'}${product.fabric ? `, ${product.fabric.toLowerCase()}` : ''} — ₹${product.price.toLocaleString('en-IN')}. Ready to wear or made to your measurements. Doorstep tailoring in Jaipur.`,
-    path: `/product/${product.slug}`,
-    image: product.images[0]?.url,
-    type: 'product',
-    jsonLd: [productLd(product), breadcrumbLd([{ label: 'Home', to: '/' }, { label: product.category, to: `/shop?category=${product.category}` }, { label: product.name, to: `/product/${product.slug}` }])],
-  } : {}, [product?._id]);
+  const m = product && productMeta(product);
+  useSeo(product ? { ...m, type: 'product', jsonLd: [productLd(product), breadcrumbLd(m.crumbs)] } : error ? NOT_FOUND_META : {}, [product?._id]);
 
   if (error) {
     return (
       <div className="container">
-        <EmptyState icon="search" title="We couldn't find that piece" text="It may have sold out or moved." action={<Link to="/shop" className="btn btn-primary">Browse the collection</Link>} />
+        <EmptyState h="h1" icon="search" title="We couldn't find that piece" text="It may have sold out or moved." action={<Link to="/shop" className="btn btn-primary">Browse the collection</Link>} />
       </div>
     );
   }
@@ -253,7 +251,7 @@ export default function ProductDetail() {
             </div>
             {!soldOut && <button className="btn btn-outline btn-block btn-lg" onClick={() => add(true)}>Buy it now</button>}
             {soldOut && (
-              <Link to="/bespoke#book" className="btn btn-outline btn-block btn-lg">Request it made-to-order</Link>
+              <Link to="/book" className="btn btn-outline btn-block btn-lg">Request it made-to-order</Link>
             )}
 
             <div className="delivery-card">
@@ -277,7 +275,7 @@ export default function ProductDetail() {
                 <p>Free shipping on orders above {inr(FREE_SHIPPING_ABOVE)}; otherwise a flat ₹99. Cash on delivery available. You can cancel from your account any time before the order is processed.</p>
               </Accordion>
               <Accordion title="Need alterations?">
-                <p>Every Karigari piece can be tailored. <Link to="/bespoke#book" className="link-u">Book a fitting</Link> or call <a className="link-u" href="tel:+919309392660">+91 93093 92660</a>.</p>
+                <p>Every Karigari piece can be tailored. <Link to="/book" className="link-u">Book a fitting</Link> or call <a className="link-u" href="tel:+919309392660">+91 93093 92660</a>.</p>
               </Accordion>
             </div>
           </div>

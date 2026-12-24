@@ -2,39 +2,35 @@ import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import Content from '../models/Content.js';
 import { asyncHandler } from '../middleware/error.js';
+import { siteUrl, PAGE_PATHS } from '../utils/site.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Content key → public path (pages the owner can hide from search with "noindex")
-const PAGE_PATHS = {
-  home: '/', shop: '/shop', book: '/book', consult: '/consult', track: '/track', about: '/about', testimonials: '/testimonials',
-  faq: '/faq', contact: '/contact', 'shipping-policy': '/shipping-policy', 'return-policy': '/return-policy',
-  'cancellation-policy': '/cancellation-policy', 'privacy-policy': '/privacy-policy', terms: '/terms',
-};
-
-// GET /sitemap.xml — every public page, category, product type and product.
+// GET /sitemap.xml — every public page, category, product type and product that has something on it.
+// <lastmod> is given only where we know it: search engines stop trusting a sitemap that always says "today".
 export const sitemap = asyncHandler(async (req, res) => {
-  const site = (process.env.SITE_URL || process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
-  const [products, cats, hidden] = await Promise.all([
-    Product.find({ isActive: true }, 'slug updatedAt images name').lean(),
+  const site = siteUrl(req);
+  const [products, cats, contents] = await Promise.all([
+    Product.find({ isActive: true }, 'slug updatedAt images name category subCategory isNewArrival isViral isFeatured').sort({ createdAt: -1 }).lean(),
     Category.find({ active: true }).lean(),
-    Content.find({ 'seo.noindex': true }, 'key').lean(),
+    Content.find({}, 'key updatedAt seo.noindex').lean(),
   ]);
-  const hiddenPaths = new Set(hidden.map((h) => PAGE_PATHS[h.key]).filter(Boolean));
+  const doc = Object.fromEntries(contents.map((c) => [c.key, c]));
+  const latest = (test) => products.filter(test).reduce((d, p) => (!d || p.updatedAt > d ? p.updatedAt : d), null);
   const tops = cats.filter((c) => !c.parent);
+  const listing = (path, test) => { const at = latest(test); return at ? { path, at } : null; }; // empty lists are left out
+  const q = encodeURIComponent;
   const pages = [
-    ...Object.values(PAGE_PATHS).filter((p) => !hiddenPaths.has(p)),
-    '/shop?tag=new', '/shop?tag=viral', '/shop?tag=popular',
-    ...tops.map((c) => `/shop?category=${encodeURIComponent(c.name)}`),
+    ...Object.entries(PAGE_PATHS).filter(([key]) => key !== 'track' && !doc[key]?.seo?.noindex).map(([key, path]) => ({ path, at: ['home', 'shop'].includes(key) ? latest(() => true) : doc[key]?.updatedAt })),
+    listing('/shop?tag=new', (p) => p.isNewArrival), listing('/shop?tag=viral', (p) => p.isViral), listing('/shop?tag=popular', (p) => p.isFeatured),
+    ...tops.map((c) => listing(`/shop?category=${q(c.name)}`, (p) => p.category === c.name)),
     ...cats.filter((c) => c.parent).map((c) => {
       const top = tops.find((t) => String(t._id) === String(c.parent));
-      return top ? `/shop?category=${encodeURIComponent(top.name)}&subCategory=${encodeURIComponent(c.name)}` : null;
-    }).filter(Boolean),
-  ];
-  const now = new Date().toISOString();
-  const urls = [
-    ...pages.map((p) => `<url><loc>${esc(site + p)}</loc><lastmod>${now}</lastmod><changefreq>weekly</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`),
-    ...products.map((p) => `<url><loc>${esc(`${site}/product/${p.slug}`)}</loc><lastmod>${new Date(p.updatedAt).toISOString()}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority>${p.images?.[0] ? `<image:image><image:loc>${esc(p.images[0].url)}</image:loc><image:title>${esc(p.name)}</image:title></image:image>` : ''}</url>`),
-  ];
+      return top && listing(`/shop?category=${q(top.name)}&subCategory=${q(c.name)}`, (p) => p.category === top.name && p.subCategory === c.name);
+    }),
+  ].filter(Boolean);
+  const url = ({ path, at }, extra = '') => `<url><loc>${esc(site + path)}</loc>${at ? `<lastmod>${new Date(at).toISOString()}</lastmod>` : ''}${extra}</url>`;
+  const image = (u) => (u ? `<image:image><image:loc>${esc(u.startsWith('/') ? site + u : u)}</image:loc></image:image>` : '');
+  const urls = [...pages.map((p) => url(p)), ...products.map((p) => url({ path: `/product/${p.slug}`, at: p.updatedAt }, image(p.images?.[0]?.url)))];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>`);
 });

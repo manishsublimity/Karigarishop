@@ -22,7 +22,7 @@ export default function Preloader() {
     if (!show) return undefined;
     document.documentElement.classList.add('is-loading');
     const start = performance.now();
-    const DURATION = 1500;
+    const DURATION = 700;
     let raf;
     const tick = (t) => {
       const p = Math.min(1, (t - start) / DURATION);
@@ -34,7 +34,7 @@ export default function Preloader() {
           setShow(false);
           document.documentElement.classList.remove('is-loading');
           try { sessionStorage.setItem(KEY, '1'); } catch { /* private mode */ }
-        }, 900);
+        }, 600);
       }
     };
     raf = requestAnimationFrame(tick);

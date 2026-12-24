@@ -20,6 +20,9 @@ export function productBadges(p) {
   return { badges: badges.slice(0, 2), off };
 }
 
+// the second photo shows on hover, so touch screens don't download it
+const CAN_HOVER = window.matchMedia('(hover: hover)').matches;
+
 export default function ProductCard({ product: p }) {
   const { addItem } = useCart();
   const wishlist = useWishlist();
@@ -75,7 +78,7 @@ export default function ProductCard({ product: p }) {
           // eslint-disable-next-line jsx-a11y/media-has-caption
           <video ref={vRef} className="pcard-video" src={video.url} muted loop playsInline preload="none" poster={sized(img1?.url, 700)} />
         ) : (
-          img2 && <img src={sized(img2.url, 700)} alt="" loading="lazy" className="pcard-img pcard-alt" />
+          img2 && CAN_HOVER && <img src={sized(img2.url, 700)} alt="" loading="lazy" className="pcard-img pcard-alt" />
         )}
         {(video || hasYoutube) && <span className="pcard-vbadge" aria-label="Has video"><Icon name="play" size={11} fill="currentColor" /> Video</span>}
 

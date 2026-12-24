@@ -89,9 +89,9 @@ export const trackBooking = asyncHandler(async (req, res) => {
 
 // GET /api/bookings/mine  (signed-in customer)
 export const myBookings = asyncHandler(async (req, res) => {
-  const or = [{ user: req.user._id }];
-  if (req.user.phone) or.push({ phone: req.user.phone });
-  const list = await Booking.find({ $or: or }).sort({ createdAt: -1 }).populate('assignedTo', 'name');
+  // only bookings made while signed in: a phone number typed at sign-up is not proof that it's theirs.
+  // Bookings made without signing in are found on the Track page (booking ID + phone).
+  const list = await Booking.find({ user: req.user._id }).sort({ createdAt: -1 }).populate('assignedTo', 'name');
   res.json(list.map(publicView));
 });
 
@@ -194,8 +194,8 @@ export const updateBooking = asyncHandler(async (req, res) => {
     if (b.priority !== undefined) bk.priority = b.priority;
     if (b.date !== undefined) bk.date = toDate(b.date);
     if (b.timeSlot !== undefined) bk.timeSlot = b.timeSlot;
+    if (b.internalNotes !== undefined) bk.internalNotes = b.internalNotes;
   }
-  if (b.internalNotes !== undefined) bk.internalNotes = b.internalNotes;
 
   events.forEach((e) => bk.timeline.push({ ...e, by: `${req.user.name} (${req.user.role})` }));
   await bk.save();

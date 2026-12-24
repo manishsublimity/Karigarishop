@@ -19,7 +19,7 @@ const folder = (sub = 'products') => `${process.env.CLOUDINARY_FOLDER || 'kariga
 // and are served by Express at /uploads. public_id is prefixed "local:" so deletes know where to look.
 export const UPLOAD_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../uploads');
 const EXT = {
-  'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/avif': '.avif',
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/avif': '.avif', 'image/svg+xml': '.svg', 'image/x-icon': '.ico',
   'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov',
 };
 const isVideo = (file) => file.mimetype.startsWith('video/');

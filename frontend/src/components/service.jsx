@@ -206,7 +206,8 @@ export function Testimonials({ layout = 'slider', showAllLink = true, empty = nu
   if (!list) return null;
   if (!list.length) return empty;
   if (layout === 'slider' && head.show === false) return null;
-  const heading = <h2 id="testi-title">{head.title}{head.italic ? <> <em>{head.italic}</em></> : null}</h2>;
+  const H = layout === 'slider' ? 'h2' : 'h1'; // on its own page this is the page title
+  const heading = <H id="testi-title">{head.title}{head.italic ? <> <em>{head.italic}</em></> : null}</H>;
 
   const modal = (
     <Modal open={Boolean(playing)} onClose={() => setPlaying(null)} title={playing ? `${playing.name}${playing.location ? ` · ${playing.location}` : ''}` : ''}>

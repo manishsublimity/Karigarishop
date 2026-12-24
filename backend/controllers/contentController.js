@@ -1,5 +1,8 @@
 import Content from '../models/Content.js';
 import Setting from '../models/Setting.js';
+import Product from '../models/Product.js';
+import { siteUrl } from '../utils/site.js';
+import { ALL, merge } from '../../frontend/src/lib/cms.js';
 import { ApiError, asyncHandler } from '../middleware/error.js';
 import { uploadMany, deleteImages } from '../config/cloudinary.js';
 
@@ -68,56 +71,58 @@ export const deleteMedia = asyncHandler(async (req, res) => {
 
 /* ------------------------------ SEO files ------------------------------ */
 
-const siteUrl = () => (process.env.SITE_URL || process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+const PRIVATE_PATHS = ['/admin', '/account', '/orders', '/checkout', '/cart', '/wishlist'];
+// Assistants that answer questions and cite pages (search + when a person asks), then the ones that collect training data.
+const AI_BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Amazonbot', 'meta-externalagent', 'CCBot'];
 
 // GET /robots.txt
 export const robots = asyncHandler(async (req, res) => {
   const s = await Setting.get();
+  const rules = ['Allow: /', ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)];
+  const bots = AI_BOTS.map((b) => `User-agent: ${b}`);
   const lines = [
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /admin',
-    'Disallow: /account',
-    'Disallow: /checkout',
-    'Disallow: /cart',
-    '',
-    ...(s.seo?.allowAiBots === false
-      ? ['# AI assistants are not allowed to read the store', ...['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'CCBot'].flatMap((b) => [`User-agent: ${b}`, 'Disallow: /'])]
-      : ['# AI assistants & answer engines are welcome to read and cite the store', 'User-agent: GPTBot', 'Allow: /', 'User-agent: ClaudeBot', 'Allow: /', 'User-agent: PerplexityBot', 'Allow: /', 'User-agent: Google-Extended', 'Allow: /']),
-    '',
-    s.seo?.robotsExtra || '',
-    `Sitemap: ${siteUrl()}/sitemap.xml`,
+    'User-agent: *', ...rules, '',
+    // a bot that has its own group ignores the "*" one, so the private pages are repeated for it
+    ...(s.seo?.allowAiBots === false ? ['# AI assistants are not allowed to read the store', ...bots, 'Disallow: /'] : ['# AI assistants & answer engines are welcome to read and cite the store', ...bots, ...rules]),
+    '', ...(s.seo?.robotsExtra ? [s.seo.robotsExtra, ''] : []),
+    `Sitemap: ${siteUrl(req)}/sitemap.xml`, '',
   ];
   res.type('text/plain').send(lines.join('\n'));
 });
 
-// GET /llms.txt — a plain summary for AI assistants (GEO)
+// GET /llms.txt — a plain summary for AI assistants (GEO): who we are, what we sell, how it works, answers
 export const llms = asyncHandler(async (req, res) => {
-  const s = await Setting.get();
+  const site = siteUrl(req);
+  const [s, saved, groups] = await Promise.all([
+    Setting.get(),
+    Content.find({ key: { $in: ['home', 'faq'] } }).lean(),
+    Product.aggregate([{ $match: { isActive: true } }, { $group: { _id: { c: '$category', t: '$subCategory' }, n: { $sum: 1 }, min: { $min: '$price' }, max: { $max: '$price' } } }, { $sort: { '_id.c': 1, n: -1 } }]),
+  ]);
+  const text = (key) => merge(ALL[key].defaults, saved.find((d) => d.key === key)?.data);
+  const plain = (t = '') => String(t).replace(/\*\*?([^*]+)\*\*?/g, '$1').replace(/\]\(\//g, `](${site}/`).replace(/\s+/g, ' ').trim();
+  const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
   const name = s.brand?.name || 'Karigari';
   const areas = s.pincodes.filter((p) => p.active).map((p) => `${p.area || ''} (${p.pincode})`.trim()).join(', ');
-  const text = [
-    `# ${name}`,
-    '',
-    `> ${s.seo?.defaultDescription || ''}`,
-    '',
-    s.seo?.aiSummary || '',
-    '',
+  const cats = [...new Set(groups.map((g) => g._id.c))];
+  const lines = [
+    `# ${name}`, '',
+    `> ${s.seo?.defaultDescription || ''}`, '',
+    ...(s.seo?.aiSummary ? [s.seo.aiSummary, ''] : []),
     '## Contact',
-    `- Phone: ${s.phone}`,
-    `- WhatsApp: +${s.whatsapp}`,
-    `- Email: ${s.email}`,
-    `- City: ${s.city}${s.seo?.address ? ` — ${s.seo.address}` : ''}`,
-    areas ? `- Home visits in: ${areas}` : '',
-    '',
+    `- Phone: ${s.phone}`, `- WhatsApp: +${s.whatsapp}`, `- Email: ${s.email}`,
+    `- City: ${s.city}, Rajasthan, India${s.seo?.address ? ` — ${s.seo.address}` : ''}`,
+    ...(areas ? [`- Home visits in: ${areas}`] : []), '',
+    '## How doorstep tailoring works',
+    ...(text('home').how.steps || []).map((x, i) => `${i + 1}. ${x.title}: ${x.text}`), '',
+    '## Ready-to-wear',
+    ...cats.map((c) => { const g = groups.filter((x) => x._id.c === c); return `- [${c}](${site}/shop?category=${encodeURIComponent(c)}): ${g.reduce((n, x) => n + x.n, 0)} pieces, ${inr(Math.min(...g.map((x) => x.min)))} to ${inr(Math.max(...g.map((x) => x.max)))} — ${g.map((x) => x._id.t).filter(Boolean).slice(0, 12).join(', ')}`; }), '',
     '## Key pages',
-    `- [Shop](${siteUrl()}/shop): ready-to-wear for men, women and kids`,
-    `- [Book a tailor](${siteUrl()}/book): doorstep measurement, fabric pickup, stitching and delivery`,
-    `- [Consult a designer](${siteUrl()}/consult)`,
-    `- [Track a booking](${siteUrl()}/track)`,
-    `- [FAQ](${siteUrl()}/faq)`,
-    `- [Shipping](${siteUrl()}/shipping-policy) · [Returns](${siteUrl()}/return-policy) · [Contact](${siteUrl()}/contact)`,
-    `- [Sitemap](${siteUrl()}/sitemap.xml)`,
-  ].filter((l) => l !== null).join('\n');
-  res.type('text/plain').send(text);
+    `- [Book a tailor](${site}/book): doorstep measurement, fabric pickup, stitching and delivery`,
+    `- [Consult a designer](${site}/consult): advice by phone, WhatsApp, video or studio visit`,
+    `- [About](${site}/about)`, `- [FAQ](${site}/faq)`, `- [Contact](${site}/contact)`,
+    `- [Shipping policy](${site}/shipping-policy)`, `- [Returns & exchanges](${site}/return-policy)`, `- [Sitemap](${site}/sitemap.xml)`, '',
+    '## Questions & answers',
+    ...(text('faq').groups || []).flatMap((g) => (g.items || []).filter((i) => i.q && i.a).map((i) => `- **${i.q}** ${plain(i.a)}`)), '',
+  ];
+  res.type('text/plain').send(lines.join('\n'));
 });

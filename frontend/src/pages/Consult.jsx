@@ -8,18 +8,14 @@ import Icon from '../components/Icon';
 import { WhatsAppIcon } from '../components/AppChrome';
 import { Accordion } from '../components/ui';
 import { MEDIA, unsplash } from '../lib/media';
-import { useSeo } from '../lib/seo';
+import { useSeo, serviceLd, faqLd, breadcrumbLd } from '../lib/seo';
+import { PAGE_META, CONSULT_FAQ as FAQ } from '../lib/seoData';
 
 const MODE_ICON = { 'Phone call': 'phone', WhatsApp: 'mail', 'Video call': 'video', 'Studio visit': 'store' };
-const FAQ = [
-  ['Is the consultation free?', 'A first conversation to understand what you need is free. If you go ahead, the designer will share a quote for the work.'],
-  ['What can I ask about?', 'Anything design-related — outfit ideas, which fabric suits a design, bridal looks, colour combinations, fit problems with an existing garment.'],
-  ['Can I share pictures?', 'Yes — attach up to 4 reference photos below, or send them on WhatsApp after you submit.'],
-];
 
 export default function Consult() {
-  useSeo({ title: "Consult a fashion designer — call, WhatsApp or video | Karigari Jaipur", description: "Talk to a Karigari designer about bridal wear, occasion outfits, fabric and fit — by phone, WhatsApp, video or at our Jaipur studio.", path: '/consult' });
   const site = useSite();
+  useSeo({ ...PAGE_META['/consult'], path: '/consult', jsonLd: [serviceLd(site, 'Designer consultation', PAGE_META['/consult'].description, '/consult'), faqLd(FAQ.map(([q, a]) => ({ q, a }))), breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Consult a designer', to: '/consult' }])] }, [site.city]);
   const { user } = useAuth();
   const [meta, setMeta] = useState({ topics: [], modes: [], timeSlots: [] });
   const [f, setF] = useState({ topic: '', mode: 'Phone call', preferredDate: '', timeSlot: '', budget: '', message: '', name: '', phone: '', email: '' });

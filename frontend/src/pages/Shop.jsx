@@ -8,20 +8,8 @@ import { Breadcrumbs, EmptyState } from '../components/ui';
 import { pexels } from '../lib/garments';
 import { swatch } from '../lib/colour';
 import { useSeo, breadcrumbLd, itemListLd } from '../lib/seo';
+import { shopMeta } from '../lib/seoData';
 
-const HEROES = {
-  '': { title: 'The Collection', text: 'Ready-to-wear for men, women and kids — every piece can also be made to your measurements.', img: 9824794 },
-  Women: { title: 'Women', text: 'Lehengas, sarees, kurtis, gowns, dresses and co-ords — ethnic, Indo-Western and Western.', img: 12791932 },
-  Men: { title: 'Men', text: 'Sherwanis, kurtas, Jodhpuris, suits, blazers and shirts — tailored to sit right.', img: 37439727 },
-  Kids: { title: 'Kids', text: 'Festive lehengas, kurta sets, little sherwanis and party wear.', img: 12100636 },
-  Accessories: { title: 'Accessories', text: 'Juttis, mojaris and jewellery — the finishing touches.', img: 29761842 },
-};
-const TAG_HEROES = {
-  new: { title: 'New arrivals', text: 'Fresh from the studio — the latest pieces across every wardrobe.' },
-  viral: { title: 'Viral right now', text: 'The looks everyone is asking about — seen on reels this season.' },
-  popular: { title: 'Most popular', text: 'Our bestsellers — loved, re-ordered and recommended.' },
-  sale: { title: 'On sale', text: 'Craft at a better price — while sizes last.' },
-};
 const TAGS = [['new', 'New arrivals'], ['viral', 'Viral'], ['popular', 'Most popular'], ['sale', 'On sale']];
 
 const PRICE_RANGES = [
@@ -175,22 +163,11 @@ export default function Shop() {
   const set = (k, v) => setMany({ [k]: v });
 
   const category = params.get('category') || '';
-  const tag = params.get('tag') || '';
-  const style = params.get('style') || '';
-  const sub = params.get('subCategory') || '';
-  const base = HEROES[category] || HEROES[''];
-  const th = TAG_HEROES[tag];
-  // e.g. "Wedding · Women", "New arrivals · Men", "Sherwani"
-  const heroTitle = [th?.title || sub || style || (category ? base.title : ''), (th || sub || style) && category ? category : ''].filter(Boolean).join(' · ') || base.title;
-  const hero = { ...base, title: heroTitle, text: th?.text || base.text };
-  const pageTitle = [sub, style, th?.title, category].filter(Boolean).join(' · ') || 'Shop all';
+  const m = shopMeta(Object.fromEntries(params));
+  const hero = m.hero;
   useSeo({
-    title: `${pageTitle} — Karigari`,
-    description: `${pageTitle}: ${hero.text} Shop online or get it made to measure in Jaipur.`,
-    jsonLd: [
-      breadcrumbLd([{ label: 'Home', to: '/' }, { label: 'Shop', to: '/shop' }, ...(category ? [{ label: category, to: `/shop?category=${category}` }] : [])]),
-      data?.products?.length ? itemListLd(data.products) : null,
-    ],
+    title: m.title, description: m.description, path: m.path, noindex: m.noindex,
+    jsonLd: [breadcrumbLd(m.crumbs), data?.products?.length ? itemListLd(data.products) : null],
   }, [data]);
 
   const active = [

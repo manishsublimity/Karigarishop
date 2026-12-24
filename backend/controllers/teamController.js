@@ -34,7 +34,7 @@ export const listTeam = asyncHandler(async (req, res) => {
 export const createMember = asyncHandler(async (req, res) => {
   const { name, email, phone, password, role, speciality } = req.body;
   if (!role || role === 'user' || !(await Role.isValid(role))) throw new ApiError(400, 'Choose a role for this team member');
-  if (!password || password.length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+  if (!password || password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters');
   if (await User.exists({ email: String(email || '').toLowerCase() })) throw new ApiError(400, 'A user with this email already exists');
   const u = await User.create({ name, email, phone, password, role, speciality });
   res.status(201).json(u.toPublic());
@@ -56,7 +56,7 @@ export const updateMember = asyncHandler(async (req, res) => {
   }
   if (active !== undefined) u.active = Boolean(active);
   if (password) {
-    if (password.length < 6) throw new ApiError(400, 'Password must be at least 6 characters');
+    if (password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters');
     u.password = password;
   }
   await u.save();

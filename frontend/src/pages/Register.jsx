@@ -5,8 +5,11 @@ import { useAuth } from '../context/AuthContext';
 import { errMsg } from '../api/client';
 import AuthShell from '../components/AuthShell';
 import { MEDIA } from '../lib/media';
+import { useSeo } from '../lib/seo';
+import { PAGE_META } from '../lib/seoData';
 
 export default function Register() {
+  useSeo(PAGE_META['/register']);
   const { user, register } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -37,7 +40,7 @@ export default function Register() {
         <label className="field">Full name<input name="name" required autoComplete="name" /></label>
         <label className="field">Email<input name="email" type="email" required autoComplete="email" /></label>
         <label className="field"><span className="field-label">Mobile <span className="muted">(optional)</span></span><input name="phone" inputMode="numeric" maxLength={10} autoComplete="tel-national" /></label>
-        <label className="field">Password<input name="password" type="password" minLength={6} required autoComplete="new-password" placeholder="At least 6 characters" /></label>
+        <label className="field">Password<input name="password" type="password" minLength={8} required autoComplete="new-password" placeholder="At least 8 characters" /></label>
         <button className="btn btn-primary btn-block btn-lg" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       </form>
       <p className="auth-switch">

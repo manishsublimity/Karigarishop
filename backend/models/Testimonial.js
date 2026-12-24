@@ -18,10 +18,9 @@ const testimonialSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-testimonialSchema.pre('validate', function check(next) {
+testimonialSchema.pre('validate', function check() {
   if (this.type === 'text' && !this.text) this.invalidate('text', 'Write the testimonial text');
-  if (this.type === 'video' && !this.video?.url) this.invalidate('video', 'Add a video (YouTube link or upload)');
-  next();
+  if (this.type === 'video' && !this.video?.url) this.invalidate('video', 'Add a video (YouTube link or upload)');
 });
 
 export default mongoose.model('Testimonial', testimonialSchema);
